@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>КАРТА №2111-26 // Таймер шины Мальцева</title>
+  <meta name="description" content="Обратный отсчёт до снятия шины Сергея Мальцева — 3 января 2027, 18:00 UTC+5.">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Atmospheric overlays (non-interactive, GPU composited) -->
+  <div class="room-vignette" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="film-grain" aria-hidden="true"></div>
+  <div id="room-flash" class="room-flash" aria-hidden="true"></div>
+
+  <div class="viewport-shell">
+    <!-- TOP CLINICAL HEADER -->
+    <header class="clinical-header">
+      <div class="header-left">
+        <span class="rec-badge" id="status-badge">
+          <span class="rec-dot"></span>
+          <span id="status-badge-text">ИММОБИЛИЗАЦИЯ АКТИВНА</span>
+        </span>
+        <span class="header-divider" aria-hidden="true">//</span>
+        <span class="case-id">ОТД. ТРАВМАТОЛОГИИ · КАРТА №2111-26</span>
+      </div>
+
+      <div class="header-center">
+        <canvas id="ecg-canvas" width="260" height="30" aria-hidden="true"></canvas>
+        <span class="ecg-meta" id="ecg-meta">DIP-IV: 0° FIX</span>
+      </div>
+
+      <div class="header-right">
+        <span class="live-clock" id="utc5-clock">--.--.---- --:--:-- +05</span>
+        <button type="button" class="hdr-btn" id="btn-flash" title="Принудительная вспышка негатоскопа [Пробел]">ВСПЫШКА</button>
+        <button type="button" class="hdr-btn" id="btn-sound" aria-pressed="false" title="Звук ламп негатоскопа [M]">ЗВУК: ВЫКЛ</button>
+        <button type="button" class="hdr-btn" id="btn-fullscreen" title="На весь экран для ТВ [F]">ТВ / FULL</button>
+        <a class="hdr-btn hdr-btn--link" href="https://telegra.ph/CHto-u-Malceva-s-palcem-11-30" target="_blank" rel="noopener noreferrer" title="Полная история болезни на Telegra.ph">
+          АНАМНЕЗ ↗
+        </a>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE: NEGATOSCOPE + TELEMETRY/COUNTDOWN -->
+    <main class="main-stage">
+      <!-- LEFT: HOSPITAL NEGATOSCOPE / X-RAY VIEWER -->
+      <section class="negatoscope-bay" aria-label="Рентген-негатоскоп левой руки">
+        <div class="negatoscope-frame" id="negatoscope-frame">
+          <div class="tube-glow tube-glow--top" aria-hidden="true"></div>
+          <div class="tube-glow tube-glow--bottom" aria-hidden="true"></div>
+
+          <div class="film-clamps" aria-hidden="true">
+            <span class="clamp">ЗАЖИМ-01</span>
+            <span class="negatoscope-model">НЕГАТОСКОП НР-4 · ЛЕВАЯ КИСТЬ</span>
+            <span class="clamp">ЗАЖИМ-02</span>
+          </div>
+
+          <div class="xray-screen" id="xray-screen">
+            <div class="xray-stage">
+              <div class="xray-stack" id="xray-stack">
+                <img class="xray-plate is-active" data-index="0" src="assets/xray-1-pa.jpg" alt="Рентген левой руки — прямая проекция PA" decoding="async">
+                <img class="xray-plate" data-index="1" src="assets/xray-2-oblique.jpg" alt="Рентген левой руки — косая проекция 45 градусов, палец-молот" decoding="async">
+                <img class="xray-plate" data-index="2" src="assets/xray-3-splint.jpg" alt="Рентген левой руки — иммобилизация шиной" decoding="async">
+                <img class="xray-plate" data-index="3" src="assets/xray-4-rupture.jpg" alt="Рентген левой руки — зона разрыва сухожилия IV пальца" decoding="async">
+              </div>
+
+              <!-- Diagnostic overlay reticle over 4th finger DIP joint -->
+              <div class="dip-reticle" id="dip-reticle" aria-hidden="true">
+                <span class="reticle-ring"></span>
+                <span class="reticle-cross"></span>
+                <span class="reticle-tag" id="reticle-tag">L-IV · DIP</span>
+              </div>
+            </div>
+
+            <!-- Radiographic flash discharge inside lightbox -->
+            <div class="lightbox-flash" id="lightbox-flash" aria-hidden="true"></div>
+
+            <!-- Radiographic ruler & technical corner HUD -->
+            <div class="xray-hud-top" aria-hidden="true">
+              <span id="plate-code">EXP 01/04 · PA-L</span>
+              <span id="plate-kv">52 kVp · 2.5 mAs</span>
+            </div>
+
+            <div class="xray-ruler" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+
+            <div class="xray-hud-bottom">
+              <span class="plate-caption" id="plate-caption">ПРЯМАЯ ПРОЕКЦИЯ · СУБЛЮКСАЦИЯ DIP IV</span>
+              <span class="plate-side">СИН.: MALLET FINGER</span>
+            </div>
+          </div>
+
+          <!-- Plate selector strip -->
+          <div class="plate-strip" role="tablist" aria-label="Снимки рентгена">
+            <button type="button" class="plate-tab is-active" data-plate="0" role="tab" aria-selected="true">01 · PA</button>
+            <button type="button" class="plate-tab" data-plate="1" role="tab" aria-selected="false">02 · 45°</button>
+            <button type="button" class="plate-tab" data-plate="2" role="tab" aria-selected="false">03 · ШИНА</button>
+            <button type="button" class="plate-tab plate-tab--alert" data-plate="3" role="tab" aria-selected="false">04 · РАЗРЫВ</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: COUNTDOWN + PATIENT DOSSIER -->
+      <section class="telemetry-bay" aria-label="Таймер до снятия шины">
+        <div class="patient-banner">
+          <div class="patient-eyebrow">
+            <span class="diagnosis-code">МКБ-10: S66.3</span>
+            <span class="eyebrow-sep">·</span>
+            <span>ПАЦИЕНТ: <strong>СЕРГЕЙ МАЛЬЦЕВ</strong></span>
+            <span class="eyebrow-sep">·</span>
+            <span>БЕЗЫМЯННЫЙ ПАЛЕЦ (ЛЕВ.)</span>
+          </div>
+          <h1 class="main-title" id="main-title">ДО СНЯТИЯ ШИНЫ ОСТАЛОСЬ</h1>
+        </div>
+
+        <!-- MASSIVE TV-SCALE COUNTDOWN -->
+        <div class="countdown-panel" id="countdown-panel" aria-live="off">
+          <div class="time-unit">
+            <div class="time-value" id="cd-days">00</div>
+            <div class="time-label" id="lbl-days">ДНЕЙ</div>
+          </div>
+          <div class="time-sep" aria-hidden="true">:</div>
+          <div class="time-unit">
+            <div class="time-value" id="cd-hours">00</div>
+            <div class="time-label" id="lbl-hours">ЧАСОВ</div>
+          </div>
+          <div class="time-sep" aria-hidden="true">:</div>
+          <div class="time-unit">
+            <div class="time-value" id="cd-minutes">00</div>
+            <div class="time-label" id="lbl-minutes">МИНУТ</div>
+          </div>
+          <div class="time-sep" aria-hidden="true">:</div>
+          <div class="time-unit time-unit--seconds">
+            <div class="time-value" id="cd-seconds">00</div>
+            <div class="time-label" id="lbl-seconds">СЕКУНД</div>
+          </div>
+        </div>
+
+        <!-- TARGET TIMESTAMP & PHASE READOUT -->
+        <div class="target-strip">
+          <div class="target-item">
+            <span class="target-key">ФИНАЛ ИММОБИЛИЗАЦИИ</span>
+            <span class="target-val">03 ЯНВАРЯ 2027 · 18:00 <span class="tz-tag">UTC+5</span></span>
+          </div>
+          <div class="target-item target-item--right">
+            <span class="target-key">ТЕКУЩАЯ НЕДЕЛЯ</span>
+            <span class="target-val" id="week-readout">НЕДЕЛЯ 3 ИЗ 6</span>
+          </div>
+        </div>
+
+        <!-- COMPACT CLINICAL LORE CARDS -->
+        <div class="dossier-grid">
+          <div class="dossier-cell">
+            <span class="cell-label">МЕХАНИЗМ ТРАВМЫ</span>
+            <span class="cell-value">Снятие носков (ночь)</span>
+          </div>
+          <div class="dossier-cell">
+            <span class="cell-label">СИМПТОМАТИКА</span>
+            <span class="cell-value">Боль: НЕТ · Запах: ДА</span>
+          </div>
+          <div class="dossier-cell">
+            <span class="cell-label">КЛАВИАТУРА</span>
+            <span class="cell-value">8-пальцевый метод</span>
+          </div>
+          <div class="dossier-cell">
+            <span class="cell-label">НОСКИ ТЕПЕРЬ</span>
+            <span class="cell-value">Другой рукой</span>
+          </div>
+        </div>
+
+        <!-- CRITICAL HAZARD BANNER -->
+        <div class="hazard-bar" id="hazard-bar">
+          <span class="hazard-icon" aria-hidden="true">⚠</span>
+          <span class="hazard-text" id="hazard-text">
+            <strong>КРИТИЧЕСКИЙ РЕЖИМ:</strong> ЕСЛИ ШИНА СДВИНЕТСЯ И КОНЧИК ПАЛЬЦА СОГНЁТСЯ — ОТСЧЁТ 6 НЕДЕЛЬ ОБНУЛИТСЯ
+          </span>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM: MASSIVE FULL-WIDTH TV PROGRESS BAR -->
+    <footer class="progress-band" aria-label="Прогресс срастания сухожилия с 21 ноября 2026 по 3 января 2027">
+      <div class="progress-header">
+        <div class="progress-title-group">
+          <span class="progress-kicker">ШКАЛА РЕГЕНЕРАЦИИ СУХОЖИЛИЯ</span>
+          <span class="progress-range">21 НОЯБРЯ 2026 ⟶ 03 ЯНВАРЯ 2027 · 18:00 (+05)</span>
+        </div>
+        <div class="progress-stats">
+          <span class="progress-days-stat" id="progress-days-stat">ПРОШЛО 0 ДН. / ИЗ 43.8 ДН.</span>
+          <span class="progress-percent" id="progress-percent">00.00%</span>
+        </div>
+      </div>
+
+      <div class="progress-track-wrap">
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-role">
+          <div class="progress-grid-overlay" aria-hidden="true"></div>
+          <div class="progress-fill" id="progress-fill">
+            <div class="progress-head" aria-hidden="true"></div>
+          </div>
+          <!-- Milestone vertical markers inside the bar -->
+          <div class="progress-markers" id="progress-markers" aria-hidden="true"></div>
+        </div>
+
+        <div class="progress-scale" id="progress-scale">
+          <span class="scale-mark scale-mark--start">21 НОЯ 2026</span>
+          <span class="scale-mark" data-date="2026-11-28T00:00:00+05:00">28 НОЯ · Н1</span>
+          <span class="scale-mark" data-date="2026-12-05T00:00:00+05:00">05 ДЕК · Н2</span>
+          <span class="scale-mark" data-date="2026-12-12T00:00:00+05:00">12 ДЕК · Н3</span>
+          <span class="scale-mark" data-date="2026-12-19T00:00:00+05:00">19 ДЕК · Н4</span>
+          <span class="scale-mark" data-date="2026-12-26T00:00:00+05:00">26 ДЕК · Н5</span>
+          <span class="scale-mark scale-mark--end">03 ЯНВ 2027 · 18:00</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
