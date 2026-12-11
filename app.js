@@ -1,9 +1,9 @@
 (() => {
   'use strict';
 
-  // Timeline constants: 21 Nov 2026 00:00 +05:00 -> 03 Jan 2027 18:00 +05:00
-  const START_TS = Date.parse('2026-11-21T00:00:00+05:00');
-  const TARGET_TS = Date.parse('2027-01-03T18:00:00+05:00');
+  // Timeline constants (Reset #1): 11 Dec 2026 18:00 +05:00 -> 22 Jan 2027 18:00 +05:00 (6 weeks)
+  const START_TS = Date.parse('2026-12-11T18:00:00+05:00');
+  const TARGET_TS = Date.parse('2027-01-22T18:00:00+05:00');
   const TOTAL_MS = TARGET_TS - START_TS;
   const UTC5_OFFSET_MS = 5 * 60 * 60 * 1000;
 
@@ -174,13 +174,19 @@
 
     const elapsedDays = elapsedMs / 86400000;
     const totalDays = TOTAL_MS / 86400000;
-    elProgressDaysStat.textContent = `ПРОШЛО ${elapsedDays.toFixed(1)} ДН. / ИЗ ${totalDays.toFixed(1)} ДН.`;
+    if (now < START_TS) {
+      elProgressDaysStat.textContent = `СТАРТ 11.12 18:00 · 0.0 / ${totalDays.toFixed(1)} ДН.`;
+    } else {
+      elProgressDaysStat.textContent = `ПРОШЛО ${elapsedDays.toFixed(1)} ДН. / ИЗ ${totalDays.toFixed(1)} ДН.`;
+    }
 
     const currentWeek = Math.min(6, Math.max(1, Math.floor(elapsedDays / 7) + 1));
-    if (remainingMs > 0) {
-      elWeek.textContent = `НЕДЕЛЯ ${currentWeek} ИЗ 6`;
-    } else {
+    if (remainingMs === 0) {
       elWeek.textContent = 'КУРС 6 НЕДЕЛЬ ЗАВЕРШЁН';
+    } else if (now < START_TS) {
+      elWeek.textContent = 'ПОПЫТКА №2 · СТАРТ В 18:00';
+    } else {
+      elWeek.textContent = `ПОПЫТКА №2 · НЕДЕЛЯ ${currentWeek} ИЗ 6`;
     }
 
     scaleMarks.forEach((mark) => {
@@ -196,7 +202,7 @@
       elStatusBadge.classList.add('is-healed');
       elStatusBadgeText.textContent = 'ИММОБИЛИЗАЦИЯ ЗАВЕРШЕНА';
       elHazardBar.classList.add('is-healed');
-      elHazardText.innerHTML = '<strong>ПРОТОКОЛ ЗАКРЫТ:</strong> 03.01.2027 18:00 (+05) ДОСТИГНУТО — НОСКИ МОЖНО СНИМАТЬ ОСТОРОЖНО';
+      elHazardText.innerHTML = '<strong>ПРОТОКОЛ ЗАКРЫТ:</strong> 22.01.2027 18:00 (+05) ДОСТИГНУТО — НОСКИ МОЖНО СНИМАТЬ ОСТОРОЖНО';
       elEcgMeta.textContent = 'DIP-IV: OK';
     }
   }
@@ -359,11 +365,33 @@
     }, delay);
   }
 
-  // ---------- LIVE MINI ECG OSCILLOSCOPE ----------
+  // ---------- LIVE MINI ECG OSCILLOSCOPE + FULL-PAGE BLURRED BACKGROUND ECG ----------
   const ecgCanvas = document.getElementById('ecg-canvas');
   const ecgCtx = ecgCanvas ? ecgCanvas.getContext('2d') : null;
+  const bgEcgCanvas = document.getElementById('bg-ecg-canvas');
+  const bgEcgCtx = bgEcgCanvas ? bgEcgCanvas.getContext('2d') : null;
   let ecgPhase = 0;
   const ecgPoints = new Array(130).fill(0);
+  const bgEcgPoints = new Array(240).fill(0);
+
+  // Pre-seed waveform so full heartbeat is visible immediately on load
+  for (let i = 0; i < bgEcgPoints.length; i++) {
+    ecgPhase += 0.018;
+    const s = sampleEcgWave(ecgPhase);
+    bgEcgPoints[i] = s;
+    if (i >= bgEcgPoints.length - ecgPoints.length) {
+      ecgPoints[i - (bgEcgPoints.length - ecgPoints.length)] = s;
+    }
+  }
+
+  function resizeBgEcg() {
+    if (!bgEcgCanvas) return;
+    // Half-res internal buffer is plenty because CSS blur softens it smoothly
+    bgEcgCanvas.width = Math.max(480, Math.round(window.innerWidth * 0.5));
+    bgEcgCanvas.height = Math.max(270, Math.round(window.innerHeight * 0.5));
+  }
+  resizeBgEcg();
+  window.addEventListener('resize', resizeBgEcg);
 
   function sampleEcgWave(t) {
     // Realistic P-QRS-T heartbeat waveform in [0, 1)
@@ -377,27 +405,16 @@
   }
 
   function animateEcg() {
-    if (!ecgCtx || !ecgCanvas) return;
-    const w = ecgCanvas.width;
-    const h = ecgCanvas.height;
-    const mid = h * 0.56;
-
     ecgPhase += 0.018;
     ecgSpikeBoost *= 0.94;
+    const sample = sampleEcgWave(ecgPhase);
+
     ecgPoints.shift();
-    ecgPoints.push(sampleEcgWave(ecgPhase));
+    ecgPoints.push(sample);
 
-    ecgCtx.clearRect(0, 0, w, h);
+    bgEcgPoints.shift();
+    bgEcgPoints.push(sample);
 
-    // Baseline
-    ecgCtx.strokeStyle = 'rgba(114, 200, 230, 0.14)';
-    ecgCtx.lineWidth = 1;
-    ecgCtx.beginPath();
-    ecgCtx.moveTo(0, mid);
-    ecgCtx.lineTo(w, mid);
-    ecgCtx.stroke();
-
-    // Waveform
     const isCrimson = PLATES[activePlate].crimson;
     const strokeColor = healedState
       ? '#4de69b'
@@ -405,19 +422,97 @@
         ? '#ff384c'
         : '#72c8e6';
 
-    ecgCtx.strokeStyle = strokeColor;
-    ecgCtx.lineWidth = 1.7;
-    ecgCtx.shadowColor = strokeColor;
-    ecgCtx.shadowBlur = 6;
-    ecgCtx.beginPath();
-    for (let i = 0; i < ecgPoints.length; i++) {
-      const x = (i / (ecgPoints.length - 1)) * w;
-      const y = mid - ecgPoints[i] * (h * 0.44);
-      if (i === 0) ecgCtx.moveTo(x, y);
-      else ecgCtx.lineTo(x, y);
+    if (ecgCtx && ecgCanvas) {
+      const w = ecgCanvas.width;
+      const h = ecgCanvas.height;
+      const mid = h * 0.56;
+
+      ecgCtx.clearRect(0, 0, w, h);
+
+      // Baseline
+      ecgCtx.strokeStyle = 'rgba(114, 200, 230, 0.14)';
+      ecgCtx.lineWidth = 1;
+      ecgCtx.beginPath();
+      ecgCtx.moveTo(0, mid);
+      ecgCtx.lineTo(w, mid);
+      ecgCtx.stroke();
+
+      // Waveform
+      ecgCtx.strokeStyle = strokeColor;
+      ecgCtx.lineWidth = 1.7;
+      ecgCtx.shadowColor = strokeColor;
+      ecgCtx.shadowBlur = 6;
+      ecgCtx.beginPath();
+      for (let i = 0; i < ecgPoints.length; i++) {
+        const x = (i / (ecgPoints.length - 1)) * w;
+        const y = mid - ecgPoints[i] * (h * 0.44);
+        if (i === 0) ecgCtx.moveTo(x, y);
+        else ecgCtx.lineTo(x, y);
+      }
+      ecgCtx.stroke();
+      ecgCtx.shadowBlur = 0;
     }
-    ecgCtx.stroke();
-    ecgCtx.shadowBlur = 0;
+
+    if (bgEcgCtx && bgEcgCanvas) {
+      const bw = bgEcgCanvas.width;
+      const bh = bgEcgCanvas.height;
+      const bmid = bh * 0.48;
+      const amp = bh * 0.26;
+
+      bgEcgCtx.clearRect(0, 0, bw, bh);
+
+      // Subtle full-width horizon baseline
+      bgEcgCtx.strokeStyle = isCrimson
+        ? 'rgba(255, 56, 76, 0.12)'
+        : healedState
+          ? 'rgba(77, 230, 155, 0.12)'
+          : 'rgba(114, 200, 230, 0.12)';
+      bgEcgCtx.lineWidth = 1.5;
+      bgEcgCtx.beginPath();
+      bgEcgCtx.moveTo(0, bmid);
+      bgEcgCtx.lineTo(bw, bmid);
+      bgEcgCtx.stroke();
+
+      // Horizontal fade-in gradient from left tail to glowing right head
+      const grad = bgEcgCtx.createLinearGradient(0, 0, bw, 0);
+      if (healedState) {
+        grad.addColorStop(0, 'rgba(77, 230, 155, 0.08)');
+        grad.addColorStop(0.55, 'rgba(77, 230, 155, 0.48)');
+        grad.addColorStop(1, 'rgba(180, 255, 220, 0.95)');
+      } else if (isCrimson) {
+        grad.addColorStop(0, 'rgba(255, 56, 76, 0.08)');
+        grad.addColorStop(0.55, 'rgba(255, 56, 76, 0.5)');
+        grad.addColorStop(1, 'rgba(255, 160, 170, 0.95)');
+      } else {
+        grad.addColorStop(0, 'rgba(114, 200, 230, 0.08)');
+        grad.addColorStop(0.55, 'rgba(114, 200, 230, 0.48)');
+        grad.addColorStop(1, 'rgba(217, 244, 255, 0.95)');
+      }
+
+      bgEcgCtx.strokeStyle = grad;
+      bgEcgCtx.lineWidth = 4;
+      bgEcgCtx.lineJoin = 'round';
+      bgEcgCtx.lineCap = 'round';
+      bgEcgCtx.shadowColor = strokeColor;
+      bgEcgCtx.shadowBlur = 18;
+      bgEcgCtx.beginPath();
+      for (let i = 0; i < bgEcgPoints.length; i++) {
+        const x = (i / (bgEcgPoints.length - 1)) * bw;
+        const y = bmid - bgEcgPoints[i] * amp;
+        if (i === 0) bgEcgCtx.moveTo(x, y);
+        else bgEcgCtx.lineTo(x, y);
+      }
+      bgEcgCtx.stroke();
+
+      // Glowing pulse head at right edge
+      const lastY = bmid - bgEcgPoints[bgEcgPoints.length - 1] * amp;
+      bgEcgCtx.fillStyle = '#ffffff';
+      bgEcgCtx.shadowBlur = 24;
+      bgEcgCtx.beginPath();
+      bgEcgCtx.arc(bw - 4, lastY, 5, 0, Math.PI * 2);
+      bgEcgCtx.fill();
+      bgEcgCtx.shadowBlur = 0;
+    }
 
     requestAnimationFrame(animateEcg);
   }

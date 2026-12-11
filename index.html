@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>КАРТА №2111-26 // Таймер шины Мальцева</title>
-  <meta name="description" content="Обратный отсчёт до снятия шины Сергея Мальцева — 3 января 2027, 18:00 UTC+5.">
+  <meta name="description" content="Обратный отсчёт до снятия шины Сергея Мальцева — 22 января 2027, 18:00 UTC+5 (повторный курс после снятия лангетки 11.12.2026).">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,6 +13,7 @@
 </head>
 <body>
   <!-- Atmospheric overlays (non-interactive, GPU composited) -->
+  <canvas id="bg-ecg-canvas" class="bg-ecg-canvas" aria-hidden="true"></canvas>
   <div class="room-vignette" aria-hidden="true"></div>
   <div class="scanlines" aria-hidden="true"></div>
   <div class="film-grain" aria-hidden="true"></div>
@@ -24,7 +25,7 @@
       <div class="header-left">
         <span class="rec-badge" id="status-badge">
           <span class="rec-dot"></span>
-          <span id="status-badge-text">ИММОБИЛИЗАЦИЯ АКТИВНА</span>
+          <span id="status-badge-text">СБРОС №1 · ПОПЫТКА №2</span>
         </span>
         <span class="header-divider" aria-hidden="true">//</span>
         <span class="case-id">ОТД. ТРАВМАТОЛОГИИ · КАРТА №2111-26</span>
@@ -113,6 +114,7 @@
         <div class="patient-banner">
           <div class="patient-eyebrow">
             <span class="diagnosis-code">МКБ-10: S66.3</span>
+            <span class="reset-pill">СБРОС 11.12</span>
             <span class="eyebrow-sep">·</span>
             <span>ПАЦИЕНТ: <strong>СЕРГЕЙ МАЛЬЦЕВ</strong></span>
             <span class="eyebrow-sep">·</span>
@@ -148,11 +150,11 @@
         <div class="target-strip">
           <div class="target-item">
             <span class="target-key">ФИНАЛ ИММОБИЛИЗАЦИИ</span>
-            <span class="target-val">03 ЯНВАРЯ 2027 · 18:00 <span class="tz-tag">UTC+5</span></span>
+            <span class="target-val">22 ЯНВАРЯ 2027 · 18:00 <span class="tz-tag">UTC+5</span></span>
           </div>
           <div class="target-item target-item--right">
-            <span class="target-key">ТЕКУЩАЯ НЕДЕЛЯ</span>
-            <span class="target-val" id="week-readout">НЕДЕЛЯ 3 ИЗ 6</span>
+            <span class="target-key">ТЕКУЩИЙ ЭТАП</span>
+            <span class="target-val" id="week-readout">ПОПЫТКА №2 · НЕДЕЛЯ 1 ИЗ 6</span>
           </div>
         </div>
 
@@ -170,9 +172,9 @@
             <span class="cell-label">КЛАВИАТУРА</span>
             <span class="cell-value">8-пальцевый метод</span>
           </div>
-          <div class="dossier-cell">
-            <span class="cell-label">НОСКИ ТЕПЕРЬ</span>
-            <span class="cell-value">Другой рукой</span>
+          <div class="dossier-cell dossier-cell--alert">
+            <span class="cell-label">ИНЦИДЕНТ 11.12</span>
+            <span class="cell-value">Снял лангетку (−20 дн.)</span>
           </div>
         </div>
 
@@ -180,21 +182,21 @@
         <div class="hazard-bar" id="hazard-bar">
           <span class="hazard-icon" aria-hidden="true">⚠</span>
           <span class="hazard-text" id="hazard-text">
-            <strong>КРИТИЧЕСКИЙ РЕЖИМ:</strong> ЕСЛИ ШИНА СДВИНЕТСЯ И КОНЧИК ПАЛЬЦА СОГНЁТСЯ — ОТСЧЁТ 6 НЕДЕЛЬ ОБНУЛИТСЯ
+            <strong>СБРОС ПРОТОКОЛА (11.12):</strong> СЕРЁГА ПРОЕБАЛСЯ И СНЯЛ ЛАНГЕТКУ — 20 ДНЕЙ КОТУ ПОД ХВОСТ. ОТСЧЁТ 6 НЕДЕЛЬ ПОШЁЛ ЗАНОВО С 11.12 18:00
           </span>
         </div>
       </section>
     </main>
 
     <!-- BOTTOM: MASSIVE FULL-WIDTH TV PROGRESS BAR -->
-    <footer class="progress-band" aria-label="Прогресс срастания сухожилия с 21 ноября 2026 по 3 января 2027">
+    <footer class="progress-band" aria-label="Прогресс срастания сухожилия с 11 декабря 2026 по 22 января 2027">
       <div class="progress-header">
         <div class="progress-title-group">
           <span class="progress-kicker">ШКАЛА РЕГЕНЕРАЦИИ СУХОЖИЛИЯ</span>
-          <span class="progress-range">21 НОЯБРЯ 2026 ⟶ 03 ЯНВАРЯ 2027 · 18:00 (+05)</span>
+          <span class="progress-range">11 ДЕКАБРЯ 2026 · 18:00 ⟶ 22 ЯНВАРЯ 2027 · 18:00 (+05)</span>
         </div>
         <div class="progress-stats">
-          <span class="progress-days-stat" id="progress-days-stat">ПРОШЛО 0 ДН. / ИЗ 43.8 ДН.</span>
+          <span class="progress-days-stat" id="progress-days-stat">ПРОШЛО 0.0 ДН. / ИЗ 42.0 ДН.</span>
           <span class="progress-percent" id="progress-percent">00.00%</span>
         </div>
       </div>
@@ -210,13 +212,13 @@
         </div>
 
         <div class="progress-scale" id="progress-scale">
-          <span class="scale-mark scale-mark--start">21 НОЯ 2026</span>
-          <span class="scale-mark" data-date="2026-11-28T00:00:00+05:00">28 НОЯ · Н1</span>
-          <span class="scale-mark" data-date="2026-12-05T00:00:00+05:00">05 ДЕК · Н2</span>
-          <span class="scale-mark" data-date="2026-12-12T00:00:00+05:00">12 ДЕК · Н3</span>
-          <span class="scale-mark" data-date="2026-12-19T00:00:00+05:00">19 ДЕК · Н4</span>
-          <span class="scale-mark" data-date="2026-12-26T00:00:00+05:00">26 ДЕК · Н5</span>
-          <span class="scale-mark scale-mark--end">03 ЯНВ 2027 · 18:00</span>
+          <span class="scale-mark scale-mark--start">11 ДЕК · 18:00</span>
+          <span class="scale-mark" data-date="2026-12-18T18:00:00+05:00">18 ДЕК · Н1</span>
+          <span class="scale-mark" data-date="2026-12-25T18:00:00+05:00">25 ДЕК · Н2</span>
+          <span class="scale-mark" data-date="2027-01-01T18:00:00+05:00">01 ЯНВ · Н3</span>
+          <span class="scale-mark" data-date="2027-01-08T18:00:00+05:00">08 ЯНВ · Н4</span>
+          <span class="scale-mark" data-date="2027-01-15T18:00:00+05:00">15 ЯНВ · Н5</span>
+          <span class="scale-mark scale-mark--end">22 ЯНВ 2027 · 18:00</span>
         </div>
       </div>
     </footer>
